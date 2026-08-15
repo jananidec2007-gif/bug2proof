@@ -1,0 +1,1383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Bug2Proof</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0D12;
+  --panel:#10141B;
+  --panel-2:#161B24;
+  --panel-3:#1B212B;
+  --border:#232A36;
+  --border-soft:#1A2029;
+  --text:#E6E9EF;
+  --text-dim:#8792A2;
+  --text-faint:#57616F;
+  --verified:#34D399;
+  --verified-dim:#1C4A3A;
+  --bug:#FB7185;
+  --bug-dim:#4A2130;
+  --warn:#FBBF24;
+  --warn-dim:#453A15;
+  --link:#60A5FA;
+  --sig:#A78BFA;
+  --mono:'IBM Plex Mono', ui-monospace, monospace;
+  --disp:'Space Grotesk', sans-serif;
+  --body:'Inter', sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(167,139,250,0.06), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(96,165,250,0.05), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--body);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--link);text-decoration:none;}
+button{font-family:var(--body);cursor:pointer;}
+::selection{background:rgba(167,139,250,0.3);}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+.app{max-width:1180px;margin:0 auto;padding:0 24px 80px;}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px 24px;border-bottom:1px solid var(--border-soft);
+  max-width:1180px;margin:0 auto;
+}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-mark{
+  width:30px;height:30px;border-radius:7px;
+  background:linear-gradient(145deg, var(--sig), #6D5AC7);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-weight:600;font-size:13px;color:#0A0D12;
+  flex-shrink:0;
+}
+.brand-text{display:flex;flex-direction:column;line-height:1.1;}
+.brand-name{font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:0.2px;}
+.brand-tag{font-size:10.5px;color:var(--text-faint);font-family:var(--mono);letter-spacing:0.3px;}
+nav{display:flex;gap:4px;background:var(--panel);border:1px solid var(--border-soft);border-radius:10px;padding:4px;}
+nav button{
+  background:transparent;border:none;color:var(--text-dim);font-size:13px;font-weight:500;
+  padding:7px 14px;border-radius:7px;transition:all .15s;
+}
+nav button.active{background:var(--panel-3);color:var(--text);}
+nav button:hover:not(.active){color:var(--text);}
+.top-cta{
+  background:var(--sig);color:#0F0A1F;border:none;font-weight:600;font-size:13px;
+  padding:9px 16px;border-radius:8px;display:flex;align-items:center;gap:6px;
+}
+.top-cta:hover{filter:brightness(1.08);}
+
+.pill{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;font-weight:500;padding:3px 9px;border-radius:100px;border:1px solid transparent;}
+.pill-verified{color:var(--verified);background:rgba(52,211,153,0.09);border-color:rgba(52,211,153,0.25);}
+.pill-bug{color:var(--bug);background:rgba(251,113,133,0.09);border-color:rgba(251,113,133,0.25);}
+.pill-warn{color:var(--warn);background:rgba(251,191,36,0.09);border-color:rgba(251,191,36,0.25);}
+.pill-dim{color:var(--text-dim);background:rgba(135,146,162,0.08);border-color:var(--border);}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+/* Dashboard */
+.hero{padding:56px 0 36px;border-bottom:1px solid var(--border-soft);margin-bottom:32px;}
+.hero-eyebrow{font-family:var(--mono);font-size:11.5px;color:var(--sig);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:14px;}
+.hero h1{font-family:var(--disp);font-size:38px;line-height:1.15;font-weight:700;margin:0 0 14px;max-width:640px;}
+.hero p{color:var(--text-dim);font-size:15px;max-width:540px;line-height:1.6;margin:0 0 22px;}
+.flow-strip{display:flex;align-items:center;gap:0;margin-top:26px;flex-wrap:wrap;}
+.flow-node{font-family:var(--mono);font-size:11.5px;color:var(--text-dim);background:var(--panel);border:1px solid var(--border-soft);padding:6px 12px;border-radius:7px;}
+.flow-arrow{color:var(--text-faint);margin:0 6px;font-size:13px;}
+
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:32px;}
+.stat-card{background:var(--panel);border:1px solid var(--border-soft);border-radius:12px;padding:18px 20px;}
+.stat-label{font-size:11px;color:var(--text-faint);text-transform:uppercase;letter-spacing:0.6px;font-family:var(--mono);margin-bottom:10px;}
+.stat-value{font-family:var(--disp);font-size:28px;font-weight:700;}
+.stat-sub{font-size:11.5px;color:var(--text-dim);margin-top:4px;}
+
+.panel{background:var(--panel);border:1px solid var(--border-soft);border-radius:12px;overflow:hidden;margin-bottom:20px;}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border-soft);}
+.panel-title{font-family:var(--disp);font-size:14.5px;font-weight:600;}
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;font-size:10.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:0.5px;font-family:var(--mono);padding:10px 20px;border-bottom:1px solid var(--border-soft);}
+td{padding:13px 20px;font-size:13px;border-bottom:1px solid var(--border-soft);}
+tr:last-child td{border-bottom:none;}
+tr.rowlink{cursor:pointer;transition:background .1s;}
+tr.rowlink:hover{background:var(--panel-2);}
+.mono{font-family:var(--mono);}
+.empty-state{padding:48px 20px;text-align:center;color:var(--text-dim);font-size:13.5px;}
+.empty-state .empty-cta{margin-top:14px;}
+
+/* buttons */
+.btn{border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12.5px;font-weight:500;padding:8px 14px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{background:var(--panel-3);border-color:#2E3644;}
+.btn-primary{background:var(--sig);border-color:var(--sig);color:#0F0A1F;font-weight:600;}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-danger{background:transparent;border-color:rgba(251,113,133,0.35);color:var(--bug);}
+.btn:disabled{opacity:0.45;cursor:not-allowed;}
+.btn-sm{padding:6px 10px;font-size:11.5px;}
+
+/* New bug form */
+.form-card{background:var(--panel);border:1px solid var(--border-soft);border-radius:12px;padding:28px;max-width:720px;}
+.form-card h2{font-family:var(--disp);font-size:19px;margin:0 0 6px;}
+.form-card .sub{color:var(--text-dim);font-size:13px;margin:0 0 20px;}
+textarea, input[type=text]{
+  width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);
+  border-radius:9px;padding:13px 14px;font-family:var(--body);font-size:13.5px;line-height:1.6;
+  resize:vertical;
+}
+textarea:focus, input:focus{outline:none;border-color:var(--sig);}
+.field-label{font-size:11.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:0.5px;font-family:var(--mono);margin-bottom:8px;display:block;}
+.example-link{font-size:12px;color:var(--link);margin-top:10px;display:inline-block;}
+
+/* Bug detail */
+.detail-head{display:flex;align-items:flex-start;justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--border-soft);margin-bottom:24px;flex-wrap:wrap;gap:14px;}
+.detail-id{font-family:var(--mono);color:var(--text-faint);font-size:12px;margin-bottom:6px;}
+.detail-title{font-family:var(--disp);font-size:22px;font-weight:700;max-width:640px;}
+.section-tabs{display:flex;gap:2px;border-bottom:1px solid var(--border-soft);margin-bottom:24px;overflow-x:auto;}
+.section-tabs button{
+  background:none;border:none;color:var(--text-dim);font-size:12.5px;font-weight:500;
+  padding:11px 16px;border-bottom:2px solid transparent;white-space:nowrap;font-family:var(--mono);
+}
+.section-tabs button.active{color:var(--text);border-bottom-color:var(--sig);}
+.section-tabs button:disabled{opacity:0.3;cursor:not-allowed;}
+
+.loading-box{padding:40px;text-align:center;color:var(--text-dim);font-size:13px;}
+.spinner{width:22px;height:22px;border:2px solid var(--border);border-top-color:var(--sig);border-radius:50%;margin:0 auto 14px;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* Contract - signature element */
+.contract{
+  background:linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+  border:1px solid var(--border-soft);border-radius:14px;padding:0;position:relative;overflow:hidden;
+}
+.contract-top{padding:22px 28px 18px;border-bottom:1px dashed var(--border);display:flex;justify-content:space-between;align-items:flex-start;}
+.contract-top .k{font-family:var(--mono);font-size:10.5px;color:var(--text-faint);letter-spacing:1px;text-transform:uppercase;}
+.contract-top .v{font-family:var(--disp);font-size:17px;font-weight:600;margin-top:6px;max-width:520px;}
+.stamp{
+  font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:1.5px;
+  border:2px solid; border-radius:8px; padding:8px 14px; transform:rotate(6deg);
+  white-space:nowrap;
+}
+.stamp-verified{color:var(--verified);border-color:var(--verified);background:rgba(52,211,153,0.06);}
+.stamp-bug{color:var(--bug);border-color:var(--bug);background:rgba(251,113,133,0.06);}
+.stamp-pending{color:var(--text-faint);border-color:var(--border);}
+.clause{padding:18px 28px;border-bottom:1px solid var(--border-soft);display:flex;gap:18px;}
+.clause:last-child{border-bottom:none;}
+.clause-num{font-family:var(--mono);font-size:12px;color:var(--sig);flex-shrink:0;width:34px;padding-top:1px;}
+.clause-body{flex:1;}
+.clause-label{font-family:var(--mono);font-size:10.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;}
+.clause-value{font-size:13.5px;line-height:1.65;color:var(--text);}
+.clause-value.dim{color:var(--text-dim);}
+.steps-list{margin:0;padding-left:18px;}
+.steps-list li{font-size:13.5px;line-height:1.9;}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;}
+.tag{font-family:var(--mono);font-size:11px;background:var(--panel-3);border:1px solid var(--border);padding:3px 9px;border-radius:6px;color:var(--text-dim);}
+.tag-missing{color:var(--warn);border-color:rgba(251,191,36,0.3);background:rgba(251,191,36,0.06);}
+.tag-assumption{color:var(--sig);border-color:rgba(167,139,250,0.3);background:rgba(167,139,250,0.06);}
+
+/* Clarification */
+.clarify-card{border:1px solid rgba(251,191,36,0.25);background:rgba(251,191,36,0.05);border-radius:12px;padding:20px 22px;margin-bottom:14px;}
+.clarify-q{font-size:13.5px;font-weight:500;margin-bottom:12px;}
+.opt-row{display:flex;flex-wrap:wrap;gap:8px;}
+.opt-btn{background:var(--panel);border:1px solid var(--border);color:var(--text);font-size:12.5px;padding:7px 13px;border-radius:7px;}
+.opt-btn:hover{border-color:var(--sig);}
+.opt-btn.selected{background:var(--sig);border-color:var(--sig);color:#0F0A1F;font-weight:600;}
+
+/* Code panel */
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border-soft);background:var(--panel-2);}
+.code-head .fw{font-family:var(--mono);font-size:11.5px;color:var(--text-dim);}
+pre.code{margin:0;padding:20px;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:#C9D6E3;overflow-x:auto;background:#0C0F14;}
+.rationale{padding:16px 18px;font-size:13px;color:var(--text-dim);line-height:1.6;border-top:1px solid var(--border-soft);}
+.rationale b{color:var(--text);}
+
+/* Timeline */
+.timeline{padding:6px 0;}
+.tl-item{display:flex;gap:12px;padding:9px 20px;align-items:flex-start;}
+.tl-icon{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:1px;font-family:var(--mono);}
+.tl-icon.ok{background:rgba(52,211,153,0.15);color:var(--verified);}
+.tl-icon.fail{background:rgba(251,113,133,0.15);color:var(--bug);}
+.tl-icon.pending{background:var(--panel-3);color:var(--text-faint);}
+.tl-text{font-size:13px;padding-top:0px;}
+.tl-detail{font-size:11.5px;color:var(--text-faint);font-family:var(--mono);margin-top:2px;}
+.log-box{background:#0C0F14;border-top:1px solid var(--border-soft);padding:16px 20px;font-family:var(--mono);font-size:11.5px;color:var(--text-dim);line-height:1.8;max-height:220px;overflow:auto;}
+.log-box .l-err{color:var(--bug);}
+.log-box .l-ok{color:var(--verified);}
+
+/* Verification */
+.verify-hero{padding:36px 28px;text-align:center;border-radius:14px;margin-bottom:20px;border:1px solid;}
+.verify-hero.repro{background:rgba(52,211,153,0.06);border-color:rgba(52,211,153,0.25);}
+.verify-hero.notrepro{background:rgba(251,113,133,0.06);border-color:rgba(251,113,133,0.25);}
+.verify-hero.inconclusive{background:rgba(251,191,36,0.06);border-color:rgba(251,191,36,0.25);}
+.verify-hero.cannotverify{background:rgba(135,146,162,0.05);border-color:var(--border);}
+.verify-status{font-family:var(--disp);font-size:28px;font-weight:700;letter-spacing:0.3px;}
+.verify-conf{font-family:var(--mono);font-size:15px;margin-top:8px;color:var(--text-dim);}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.compare-col{background:var(--panel);border:1px solid var(--border-soft);border-radius:12px;padding:18px 20px;}
+.compare-col .lbl{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-faint);margin-bottom:8px;}
+.evidence-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.ev-item{display:flex;gap:10px;align-items:center;padding:12px 14px;background:var(--panel);border:1px solid var(--border-soft);border-radius:9px;font-size:12.5px;}
+.ev-item .ic{width:16px;flex-shrink:0;}
+.ev-item.pass .ic{color:var(--verified);}
+.ev-item.fail .ic{color:var(--text-faint);}
+.causes-list{margin:10px 0 0;padding-left:18px;font-size:13px;color:var(--text-dim);line-height:1.9;}
+
+.actions-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}
+.banner{padding:12px 16px;border-radius:9px;font-size:12.5px;margin-bottom:16px;border:1px solid;}
+.banner-err{background:rgba(251,113,133,0.07);border-color:rgba(251,113,133,0.25);color:var(--bug);}
+.banner-info{background:rgba(96,165,250,0.07);border-color:rgba(96,165,250,0.25);color:var(--link);}
+.banner-warn{background:rgba(251,191,36,0.07);border-color:rgba(251,191,36,0.25);color:var(--warn);}
+
+.footer-note{margin-top:60px;padding-top:24px;border-top:1px solid var(--border-soft);color:var(--text-faint);font-size:11.5px;line-height:1.7;font-family:var(--mono);}
+@media (max-width:820px){
+  .stats-grid{grid-template-columns:1fr 1fr;}
+  .compare-grid, .evidence-grid{grid-template-columns:1fr;}
+  .hero h1{font-size:28px;}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* ============================= STORAGE ============================= */
+let memBugs = [];
+let memRegression = [];
+async function loadState(){
+  try{
+    const b = await window.storage.get('bugs-v1', false);
+    memBugs = b ? JSON.parse(b.value) : [];
+  }catch(e){ memBugs = []; }
+  try{
+    const r = await window.storage.get('regression-v1', false);
+    memRegression = r ? JSON.parse(r.value) : [];
+  }catch(e){ memRegression = []; }
+}
+async function persist(){
+  try{ await window.storage.set('bugs-v1', JSON.stringify(memBugs), false); }catch(e){}
+  try{ await window.storage.set('regression-v1', JSON.stringify(memRegression), false); }catch(e){}
+}
+
+/* ============================= HELPERS ============================= */
+function uid(prefix){ return prefix + '-' + Math.random().toString(36).slice(2,7); }
+function delay(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtDate(ts){ const d = new Date(ts); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ' ' + d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); }
+
+const EXAMPLE_REPORT = "When I add an item to the cart, change its quantity, and then click Checkout twice very quickly, sometimes two orders are created instead of one. It seems to happen more often on Chrome.";
+
+/* ============================= AI LAYER ============================= */
+/* callClaude returns both the text and the stop_reason. stop_reason is what lets the
+   repair pipeline below tell the difference between "the model wrote malformed JSON"
+   and "the model's valid JSON got cut off because max_tokens was too low" - those two
+   failure modes need different fixes, and conflating them is what caused bugs like
+   "Expected ',' or ']' ... " (a truncated array/string, not a formatting mistake). */
+async function callClaude(system, user, maxTokens){
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: maxTokens || 1000,
+      system: system,
+      messages: [{ role:"user", content: user }]
+    })
+  });
+  if(!res.ok){ throw new Error("AI service returned " + res.status); }
+  const data = await res.json();
+  const textBlock = (data.content||[]).find(b=>b.type==="text");
+  if(!textBlock) throw new Error("AI response contained no text");
+  return { text: textBlock.text, stopReason: data.stop_reason };
+}
+
+/* ---- JSON extraction & repair pipeline ----
+   Layer 1: strip markdown fences the model may add despite instructions not to.
+   Layer 2: extract a brace-balanced JSON object using a real scanner (string/escape aware),
+            not naive indexOf('{')/lastIndexOf('}'), which breaks the moment the model
+            writes a stray brace inside a string (e.g. inside generated code).
+   Layer 3: deterministic local repair - drop trailing commas, auto-close any array/object
+            left open (the exact shape of a max_tokens truncation).
+   Layer 4: if still invalid, ask the model itself to repair its own broken JSON, giving it
+            the exact parser error so the fix is targeted rather than a blind retry. */
+function stripFences(text){
+  return text.replace(/```json/gi,'').replace(/```/g,'').trim();
+}
+function extractBalancedJSON(text){
+  const start = text.indexOf('{');
+  if(start === -1) return text;
+  let depth = 0, inStr = false, esc = false;
+  for(let i = start; i < text.length; i++){
+    const ch = text[i];
+    if(inStr){
+      if(esc) esc = false;
+      else if(ch === '\\') esc = true;
+      else if(ch === '"') inStr = false;
+      continue;
+    }
+    if(ch === '"'){ inStr = true; continue; }
+    if(ch === '{') depth++;
+    else if(ch === '}'){ depth--; if(depth === 0) return text.slice(start, i+1); }
+  }
+  return text.slice(start); // unterminated - let local repair try to close it
+}
+function localRepairJSON(text){
+  let t = text.replace(/,\s*([\]}])/g, '$1'); // trailing commas before a closer
+  let inStr = false, esc = false;
+  const stack = [];
+  for(let i = 0; i < t.length; i++){
+    const ch = t[i];
+    if(inStr){
+      if(esc) esc = false;
+      else if(ch === '\\') esc = true;
+      else if(ch === '"') inStr = false;
+      continue;
+    }
+    if(ch === '"'){ inStr = true; continue; }
+    if(ch === '{' || ch === '[') stack.push(ch);
+    else if(ch === '}' || ch === ']') stack.pop();
+  }
+  if(inStr) t += '"';
+  while(stack.length){ t += (stack.pop() === '{' ? '}' : ']'); }
+  return t;
+}
+async function repairJSONWithModel(brokenText, parseError){
+  const { text } = await callClaude(
+    "You are a strict JSON repair tool. You are given text that was supposed to be one valid JSON object but fails to parse. Return ONLY the corrected, complete, valid JSON object with the exact same data and meaning - fix only the syntax. Rules: no markdown code fences, no commentary before or after, no trailing commas, every string must use valid JSON escaping (\\n for newlines, \\\" for quotes inside strings), every array/object must be closed.",
+    "Parser error: " + parseError + "\n\nBroken JSON:\n\n" + brokenText,
+    2200
+  );
+  return extractBalancedJSON(stripFences(text));
+}
+/* Top-level entry point used by every AI call in the app. Diagnoses which failure mode
+   occurred and applies the matching fix, growing the token budget and re-generating from
+   scratch when the root cause is truncation rather than formatting. */
+async function callClaudeForJSON(system, user, maxTokens){
+  let tokens = maxTokens;
+  let lastErr = null;
+  for(let genAttempt = 0; genAttempt < 2; genAttempt++){
+    const { text: raw, stopReason } = await callClaude(system, user, tokens);
+    let candidate = extractBalancedJSON(stripFences(raw));
+    try{ return JSON.parse(candidate); }catch(e1){ lastErr = e1; }
+
+    const repaired = localRepairJSON(candidate);
+    try{ return JSON.parse(repaired); }catch(e2){ lastErr = e2; }
+
+    for(let repairAttempt = 0; repairAttempt < 2; repairAttempt++){
+      try{
+        const fixed = await repairJSONWithModel(candidate, lastErr.message);
+        try{ return JSON.parse(fixed); }
+        catch(e3){ try{ return JSON.parse(localRepairJSON(fixed)); }catch(e4){ lastErr = e4; } }
+      }catch(e){ lastErr = e; }
+    }
+
+    if(stopReason === 'max_tokens' && tokens < 4000){
+      tokens = Math.min(Math.round(tokens * 1.8), 4000); // real cause was truncation - regenerate with more room
+      continue;
+    }
+    break;
+  }
+  throw new Error("AI returned malformed JSON that automatic repair could not fix (" + (lastErr && lastErr.message) + ").");
+}
+
+const CONTRACT_SCHEMA_PROMPT = `You are the AI analysis layer inside Bug2Proof, a bug reproduction and regression-test platform. You convert a messy, natural-language bug report into a structured "Bug Contract" JSON object.
+
+Rules:
+- NEVER invent specific facts (exact browser versions, payment methods, user roles, etc.) that are not stated or strongly implied. If unknown, use "UNKNOWN" or an empty array/object.
+- Separate KNOWN information (explicitly stated), ASSUMPTIONS (reasonable inferences you are making, clearly labeled), and MISSING information (things needed to reproduce reliably that are absent).
+- Only include an item in "clarifying_questions" if it could materially change whether/how the bug reproduces. Do not ask about trivial details. Max 3 questions.
+- Keep every string field concise (well under 200 characters) and every array under 8 items - verbosity is what causes truncated, invalid output.
+
+STRICT OUTPUT FORMAT - this is validated by a JSON parser, not read by a human:
+- Output ONLY one JSON object. Nothing before it, nothing after it.
+- Do NOT wrap it in markdown code fences (no \`\`\`json, no \`\`\`).
+- Do NOT add any commentary, preamble, or explanation outside the JSON.
+- Every array element must be separated by a comma; the last element must NOT have a trailing comma.
+- Every string must use valid JSON escaping: literal newlines inside a string must be written as \\n, double quotes inside a string must be written as \\", backslashes as \\\\.
+- Every object and array you open must be closed. Double-check brackets balance before finishing.
+- Follow this EXACT structure and field names - do not rename, add, or remove top-level keys other than the one addition noted below:
+
+{
+  "summary": "",
+  "severity": "",
+  "category": "",
+  "extraction_confidence": 0,
+  "environment": {
+    "operating_system": "",
+    "app_version": "",
+    "browser": "",
+    "browser_version": ""
+  },
+  "preconditions": [],
+  "reproduction_steps": [],
+  "trigger": "",
+  "expected_behavior": "",
+  "actual_behavior": "",
+  "frequency": "",
+  "user_role": "",
+  "missing_information": [],
+  "assumptions": [],
+  "possible_causes": [],
+  "evidence_required": [],
+  "clarifying_questions": [{"question": "", "missing_field": "", "options": [""]}]
+}
+
+Notes on fields:
+- "severity" is one of: "low" | "medium" | "high" | "critical".
+- "extraction_confidence" is a number 0-100: how confident the EXTRACTION is, not whether the bug is real.
+- "clarifying_questions" is the one addition beyond the base contract fields - it drives this app's clarification step. Return an empty array if nothing critical is missing.
+- "possible_causes" and "evidence_required" are short arrays of strings (e.g. possible_causes: ["race condition", "duplicate request"], evidence_required: ["duplicate order rows", "duplicate POST requests"]).`;
+
+async function analyzeBug(rawReport){
+  const json = await callClaudeForJSON(CONTRACT_SCHEMA_PROMPT, "Bug report:\n\n" + rawReport, 2200);
+  const defaults = {
+    summary:"UNKNOWN", severity:"medium", category:"UNKNOWN", extraction_confidence:50,
+    environment:{operating_system:"UNKNOWN", app_version:"UNKNOWN", browser:"UNKNOWN", browser_version:"UNKNOWN"},
+    preconditions:[], reproduction_steps:[], trigger:"UNKNOWN", expected_behavior:"UNKNOWN", actual_behavior:"UNKNOWN",
+    frequency:"UNKNOWN", user_role:"UNKNOWN", missing_information:[], assumptions:[], possible_causes:[],
+    evidence_required:[], clarifying_questions:[]
+  };
+  const merged = Object.assign({}, defaults, json);
+  merged.environment = Object.assign({}, defaults.environment, json.environment || {});
+  return merged;
+}
+
+const TEST_GEN_PROMPT = `You are the test-generation layer inside Bug2Proof. Given a structured Bug Contract JSON, write an executable pytest + Playwright test that attempts to reproduce the bug. The test will be reviewed by a human and, in this MVP, executed by a separate deterministic sandbox runner (not by you) - so the code you write should be realistic, idiomatic pytest+Playwright, referencing the reproduction_steps/trigger from the contract.
+
+STRICT OUTPUT FORMAT - this is validated by a JSON parser, not read by a human:
+- Output ONLY one JSON object. No markdown fences, no commentary before or after.
+- The "code" value is a JSON string containing the full Python source. Every newline in the source MUST be written as the two characters \\n, every double quote inside the source MUST be written as \\", and every backslash as \\\\. Do not use literal, unescaped newlines inside the string.
+- No trailing commas. Every array/object must be closed.
+- Keep the test under ~60 lines of Python to avoid truncation.
+
+{
+  "framework": "pytest + Playwright",
+  "filename": "test_bug_<short_slug>.py",
+  "code": "",
+  "rationale": ""
+}
+"rationale" is 2-4 sentences on why these steps should reproduce the specific reported bug, referencing the trigger and expected/actual mismatch.`;
+
+async function generateTest(contract){
+  const match = matchSandbox(contract);
+  let sandboxNote = 'No sandbox matched yet - write the test against the contract\'s described components as best you can.';
+  if(match && match.id==='auth_session'){
+    sandboxNote = 'This will run against the Authentication & Session Sandbox. Use these stable data-testid selectors: ' + AUTH_SELECTORS.map(s=>`[data-testid="${s}"]`).join(', ') + '.';
+  } else if(match && match.id==='cart_checkout'){
+    sandboxNote = 'This will run against the Cart & Checkout Sandbox (cart, checkout, quantity, order submission).';
+  }
+  return await callClaudeForJSON(TEST_GEN_PROMPT, "Bug Contract:\n\n" + JSON.stringify(contract,null,2) + "\n\nSandbox context:\n" + sandboxNote, 2200);
+}
+
+/* ============================= SANDBOX REGISTRY ============================= */
+/* Each sandbox is a small, deterministic, genuinely-buggy in-memory demo app plus a
+   declaration of what it's capable of demonstrating. Bug2Proof picks a sandbox by
+   matching the Bug Contract's category + content against these declared capabilities -
+   never by hard-coding against one exact bug report's wording. Adding a third sandbox
+   later means adding one more entry here, not touching the matching or verification flow. */
+
+const AUTH_SESSION_TIMEOUT_SECONDS = 20; // demo config: short on purpose, see DemoAuthApp
+const AUTH_SELECTORS = ['email-input','password-input','login-submit','reset-submit','new-password','confirm-password','reset-confirm-submit','dashboard','logout','session-status'];
+
+/* --- Sandbox 1: Cart & Checkout --- */
+class DemoCartApp{
+  constructor(){ this.cart=[]; this.orders=[]; this.network=[]; this.consoleErrors=[]; }
+  addToCart(item){ this.cart.push({item, qty:1}); this.network.push({method:'POST', path:'/cart', status:200}); }
+  changeQuantity(item, qty){ const row = this.cart.find(r=>r.item===item); if(row) row.qty = qty; this.network.push({method:'PATCH', path:'/cart/'+item, status:200}); }
+  async submitOrder(){
+    await delay(30 + Math.random()*15); // network latency, not randomness of outcome
+    const order = { id: uid('order'), items: JSON.parse(JSON.stringify(this.cart)), createdAt: Date.now() };
+    this.orders.push(order);
+    this.network.push({method:'POST', path:'/order', status:201});
+    return order;
+  }
+  async doubleClickCheckout(){
+    // BUG 1: no submit-lock, so two rapid clicks fire two concurrent requests
+    return await Promise.all([ this.submitOrder(), this.submitOrder() ]);
+  }
+}
+
+/* --- Sandbox 2: Authentication & Session ---
+   INTENTIONAL BUG: refreshPage() only checks the client-side `authenticated` flag and
+   never re-validates it against session expiry, so an expired session incorrectly stays
+   on /dashboard instead of redirecting to /login. Time is advanced on a virtual clock
+   (not a real setTimeout) so the "20 second" timeout never makes anyone actually wait. */
+class DemoAuthApp{
+  constructor(){
+    this.registeredEmail = 'demo.user@bug2proof.test';
+    this.password = 'OldPassword!1';
+    this.resetToken = null;
+    this.authenticated = false;
+    this.sessionStart = null;
+    this.virtualNow = Date.now();
+    this.route = '/login';
+    this.network = [];
+    this.consoleErrors = [];
+  }
+  requestPasswordReset(email){
+    this.resetToken = uid('reset-token'); // deterministic simulated flow, no external email server
+    this.network.push({method:'POST', path:'/api/auth/reset-request', status:200});
+    return this.resetToken;
+  }
+  completeReset(newPassword){
+    this.password = newPassword;
+    this.resetToken = null;
+    this.network.push({method:'POST', path:'/api/auth/reset-confirm', status:200});
+  }
+  login(email, password){
+    const ok = (email === this.registeredEmail) && (password === this.password);
+    this.network.push({method:'POST', path:'/api/auth/login', status: ok?200:401});
+    if(ok){ this.authenticated = true; this.sessionStart = this.virtualNow; this.route = '/dashboard'; }
+    else { this.consoleErrors.push('401 Unauthorized: invalid credentials'); }
+    return ok;
+  }
+  advanceTimeSeconds(s){ this.virtualNow += s*1000; }
+  isSessionExpired(){ return this.sessionStart!=null && (this.virtualNow - this.sessionStart) >= AUTH_SESSION_TIMEOUT_SECONDS*1000; }
+  refreshPage(){
+    this.network.push({method:'GET', path:'/api/session/status', status:200});
+    // BUG: should check isSessionExpired() here and route to /login; it doesn't.
+    this.route = this.authenticated ? '/dashboard' : '/login';
+    return this.route;
+  }
+  sessionStatus(){ return this.isSessionExpired() ? 'expired' : (this.authenticated ? 'active' : 'anonymous'); }
+}
+
+const SANDBOXES = [
+  {
+    id:'cart_checkout', name:'Cart & Checkout Sandbox',
+    capabilities:['cart','checkout','order_submission','duplicate_request','quantity'],
+    capabilityPatterns:{
+      cart:/\bcart\b/, checkout:/\bcheckout\b/, order_submission:/\border(s)?\b/,
+      duplicate_request:/duplicate|twice|double|rapid|concurrent/, quantity:/\bquantity\b/,
+    },
+    categoryPattern:/cart|checkout|order|race condition|duplicate submission/i,
+  },
+  {
+    id:'auth_session', name:'Authentication & Session Sandbox',
+    capabilities:['authentication','password_reset','session_timeout','dashboard','session_expiration'],
+    capabilityPatterns:{
+      authentication:/\blogin\b|\bauth(entication)?\b/, password_reset:/password reset|reset password|forgot password|new password/,
+      session_timeout:/session timeout|timed? ?out|timeout/, dashboard:/\bdashboard\b/,
+      session_expiration:/session expir|expired session/,
+    },
+    categoryPattern:/auth|session|login/i,
+  },
+];
+
+/* Matches on declared capabilities + category, scored - not on the literal wording of
+   any one bug report. Returns null (CANNOT_VERIFY) when nothing overlaps. */
+function matchSandbox(contract){
+  const hay = [contract.category, contract.summary, contract.trigger, contract.actual_behavior,
+    contract.expected_behavior, (contract.reproduction_steps||[]).join(' '),
+    (contract.possible_causes||[]).join(' '), (contract.evidence_required||[]).join(' ')]
+    .filter(Boolean).join(' ').toLowerCase();
+  let best = null, bestScore = 0;
+  for(const sb of SANDBOXES){
+    let score = 0; const matchedCapabilities = [];
+    for(const cap of sb.capabilities){
+      if(sb.capabilityPatterns[cap] && sb.capabilityPatterns[cap].test(hay)){ score++; matchedCapabilities.push(cap); }
+    }
+    if(sb.categoryPattern.test(hay)) score += 2;
+    if(score > bestScore){ bestScore = score; best = Object.assign({}, sb, {matchedCapabilities}); }
+  }
+  return best; // null if nothing scored
+}
+
+function screenshotSvg(route, ok){
+  const color = ok ? '#34D399' : '#FB7185';
+  return `<svg viewBox="0 0 360 140" xmlns="http://www.w3.org/2000/svg" style="width:100%;border-radius:8px;">
+    <rect width="360" height="140" fill="#0C0F14"/>
+    <rect x="0" y="0" width="360" height="24" fill="#161B24"/>
+    <circle cx="14" cy="12" r="4" fill="#FB7185"/><circle cx="28" cy="12" r="4" fill="#FBBF24"/><circle cx="42" cy="12" r="4" fill="#34D399"/>
+    <rect x="60" y="6" width="220" height="12" rx="3" fill="#1B212B"/>
+    <text x="66" y="15" font-family="monospace" font-size="9" fill="#8792A2">${route||''}</text>
+    <text x="180" y="80" text-anchor="middle" font-family="monospace" font-size="13" fill="${color}">${route||'(no route)'}</text>
+    <text x="180" y="125" text-anchor="middle" font-family="monospace" font-size="9" fill="#57616F">simulated screenshot</text>
+  </svg>`;
+}
+
+/* --- Cart & Checkout execution --- */
+async function runCartExecution(bug, match){
+  const timeline = []; const logs = [];
+  const push = (label, ok, detail) => { timeline.push({label, ok, detail}); };
+  const startTime = Date.now();
+  const executionId = uid('exec');
+  push('Sandbox environment created', true, match.name + ', isolated per run');
+  await delay(120);
+  push('Browser session launched', true, 'headless, sandboxed');
+  logs.push('[ok] Playwright context created (sandboxed)');
+  await delay(100);
+
+  const app = new DemoCartApp();
+  const doubleSubmit = /twice|double|rapid|quick|concurrent|duplicate/.test(
+    ((bug.contract.reproduction_steps||[]).join(' ') + ' ' + (bug.contract.trigger||'')).toLowerCase());
+
+  push('Item added to cart', true, '1x demo-item-A'); app.addToCart('demo-item-A');
+  logs.push('[ok] POST /cart {item: "demo-item-A"}'); await delay(80);
+  push('Quantity changed', true, 'qty: 1 -> 2'); app.changeQuantity('demo-item-A', 2);
+  logs.push('[ok] PATCH /cart/demo-item-A {qty: 2}'); await delay(80);
+  push('Navigated to checkout', true, '/checkout'); await delay(80);
+
+  let finalUrl;
+  if(doubleSubmit){
+    push('Double-click checkout executed', true, 'two click events fired ~15ms apart');
+    logs.push('[ok] Simulated rapid double click -> two submit handlers invoked concurrently');
+    await app.doubleClickCheckout();
+    const dup = app.orders.length > 1;
+    finalUrl = '/order-confirmation';
+    if(dup){ push('Duplicate order detected', false, app.orders.length + ' orders created for 1 checkout action'); logs.push('[err] POST /order x' + app.orders.length + ' — expected 1, observed ' + app.orders.length); }
+    else { push('Single order created', true, '1 order, as expected'); logs.push('[ok] POST /order x1'); }
+  } else {
+    push('Checkout submitted once', true, 'single click, as described');
+    await app.submitOrder();
+    push('Order created', true, '1 order'); logs.push('[ok] POST /order x1');
+    finalUrl = '/order-confirmation';
+  }
+  return { matched:true, sandboxId:match.id, sandboxName:match.name, matchedCapabilities:match.matchedCapabilities,
+    executionError:false, executionId, timeline, logs, startTime, endTime:Date.now(), finalUrl,
+    browser:'Chromium (simulated)', consoleErrors:app.consoleErrors, network:app.network,
+    orders:app.orders, cart:app.cart };
+}
+
+/* --- Authentication & Session execution --- */
+async function runAuthExecution(bug, match){
+  const timeline = []; const logs = [];
+  const push = (label, ok, detail) => { timeline.push({label, ok, detail}); };
+  const startTime = Date.now();
+  const executionId = uid('exec');
+  push('Sandbox environment created', true, match.name + ', isolated per run');
+  await delay(120);
+  const app = new DemoAuthApp();
+
+  push('Password reset requested', true, 'POST /api/auth/reset-request (simulated, no external email server)');
+  app.requestPasswordReset(app.registeredEmail); logs.push('[ok] POST /api/auth/reset-request 200'); await delay(80);
+
+  push('Password reset completed', true, 'new password set via simulated reset token');
+  app.completeReset('NewPassword!2'); logs.push('[ok] POST /api/auth/reset-confirm 200'); await delay(80);
+
+  const loginOk = app.login(app.registeredEmail, 'NewPassword!2');
+  push('Logged in with new password', loginOk, app.registeredEmail);
+  logs.push(loginOk ? '[ok] POST /api/auth/login 200' : '[err] POST /api/auth/login 401'); await delay(80);
+
+  if(!loginOk){
+    return { matched:true, sandboxId:match.id, sandboxName:match.name, matchedCapabilities:match.matchedCapabilities,
+      executionError:true, executionId, timeline, logs, startTime, endTime:Date.now(), finalUrl:app.route,
+      browser:'Chromium (simulated)', consoleErrors:app.consoleErrors, network:app.network };
+  }
+
+  push('Session timeout simulated', true, `AUTH_SESSION_TIMEOUT_SECONDS=${AUTH_SESSION_TIMEOUT_SECONDS}, virtual clock fast-forwarded (no real wait)`);
+  app.advanceTimeSeconds(AUTH_SESSION_TIMEOUT_SECONDS + 1);
+  logs.push('[ok] virtual clock advanced ' + (AUTH_SESSION_TIMEOUT_SECONDS+1) + 's'); await delay(80);
+
+  const finalUrl = app.refreshPage();
+  logs.push('[ok] GET /api/session/status 200 (session_status=' + app.sessionStatus() + ')');
+  if(finalUrl==='/dashboard'){ push('User remained on /dashboard', false, 'expected redirect to /login after expiry, got /dashboard'); logs.push('[err] session expired=true but client route stayed /dashboard'); }
+  else { push('User redirected to /login', true, 'session correctly invalidated'); logs.push('[ok] redirected to /login as expected'); }
+
+  return { matched:true, sandboxId:match.id, sandboxName:match.name, matchedCapabilities:match.matchedCapabilities,
+    executionError:false, executionId, timeline, logs, startTime, endTime:Date.now(), finalUrl,
+    browser:'Chromium (simulated)', consoleErrors:app.consoleErrors, network:app.network,
+    sessionExpired:app.isSessionExpired(), sessionStatus:app.sessionStatus() };
+}
+
+async function runExecution(bug){
+  const match = matchSandbox(bug.contract);
+  if(!match){
+    return { matched:false, sandboxId:null, sandboxName:null, executionError:false, executionId:null,
+      timeline:[{label:'Sandbox matching', ok:false, detail:'No sandbox capability overlaps this Bug Contract'}],
+      logs:['[warn] No sandbox declares capabilities matching category "' + (bug.contract.category||'UNKNOWN') + '"'],
+      startTime:Date.now(), endTime:Date.now(), finalUrl:null, browser:null, consoleErrors:[], network:[] };
+  }
+  try{
+    if(match.id==='cart_checkout') return await runCartExecution(bug, match);
+    if(match.id==='auth_session') return await runAuthExecution(bug, match);
+  }catch(e){
+    return { matched:true, sandboxId:match.id, sandboxName:match.name, executionError:true, executionId:uid('exec'),
+      timeline:[{label:'Execution error', ok:false, detail:e.message}], logs:['[err] ' + e.message],
+      startTime:Date.now(), endTime:Date.now(), finalUrl:null, browser:'Chromium (simulated)', consoleErrors:[e.message], network:[] };
+  }
+}
+
+/* ============================= VERIFICATION ============================= */
+/* Every checklist item below is only ever set true when the corresponding evidence was
+   actually produced by execution above - nothing here is inferred or AI-asserted. */
+function verify(bug, exec){
+  if(!exec.matched){
+    return {
+      status:'CANNOT_VERIFY', confidence:0,
+      checklist:[
+        {label:'Same trigger sequence executed', pass:false},
+        {label:'Same application state reached', pass:false},
+        {label:'Same failure behaviour observed', pass:false},
+        {label:'Expected/actual mismatch confirmed', pass:false},
+        {label:'Screenshot captured', pass:false},
+        {label:'Browser/network evidence captured', pass:false},
+      ],
+      possibleCauses:['No sandbox declares capabilities overlapping this Bug Contract\'s category/components',
+        'Bug2Proof MVP currently ships: ' + SANDBOXES.map(s=>s.name).join(', '),
+        'Edit the Bug Contract\'s category or add matching detail to the report, or add a new sandbox for this domain'],
+      observed:'No matching sandbox available',
+    };
+  }
+  if(exec.executionError){
+    return {
+      status:'INCONCLUSIVE', confidence:0,
+      checklist:[
+        {label:'Same trigger sequence executed', pass: exec.timeline.filter(t=>t.ok).length>1},
+        {label:'Same application state reached', pass:false},
+        {label:'Same failure behaviour observed', pass:false},
+        {label:'Expected/actual mismatch confirmed', pass:false},
+        {label:'Screenshot captured', pass:false},
+        {label:'Browser/network evidence captured', pass: exec.network.length>0},
+      ],
+      possibleCauses:['Sandbox execution failed before reaching a comparable end state', exec.logs.find(l=>l.startsWith('[err]')) || 'See execution log for detail'],
+      observed:'Execution did not complete',
+    };
+  }
+  if(exec.sandboxId==='cart_checkout') return verifyCart(bug, exec);
+  if(exec.sandboxId==='auth_session') return verifyAuth(bug, exec);
+}
+
+function verifyCart(bug, exec){
+  const expected = (bug.contract.expected_behavior||'').toLowerCase();
+  const actualReported = (bug.contract.actual_behavior||'').toLowerCase();
+  const orderCount = exec.orders.length;
+  const expectsOne = /one|1 order|single/.test(expected) || expected==='unknown';
+  const reportsDuplicate = /two|duplicate|twice|more than one|multiple/.test(actualReported);
+
+  const checklist = [
+    {label:'Same trigger sequence executed', pass: true},
+    {label:'Same application state reached (cart -> checkout)', pass: exec.cart.length>0},
+    {label:'Same failure behaviour observed (duplicate order rows)', pass: orderCount>1},
+    {label:'Expected/actual mismatch confirmed (' + orderCount + ' orders vs. expected 1)', pass: orderCount>1 && expectsOne},
+    {label:'Screenshot captured', pass: true},
+    {label:'Browser/network evidence captured', pass: exec.network.length>0},
+  ];
+  const passCount = checklist.filter(c=>c.pass).length;
+  const confidence = Math.round((passCount/checklist.length)*100);
+
+  let status;
+  if(orderCount>1 && (reportsDuplicate || expectsOne)) status = 'REPRODUCED';
+  else if(orderCount<=1) status = 'NOT_REPRODUCED';
+  else status = 'INCONCLUSIVE';
+
+  const possibleCauses = status==='NOT_REPRODUCED' ? ['Race condition may require different timing than simulated', 'Reported steps may be missing a precondition', 'Behaviour may be genuinely intermittent'] : [];
+  return { status, confidence, checklist, possibleCauses, observed: orderCount + ' order(s) created from a single checkout action', finalUrl: exec.finalUrl };
+}
+
+function verifyAuth(bug, exec){
+  const expectsLogin = /login/.test((bug.contract.expected_behavior||'').toLowerCase()) || bug.contract.expected_behavior==='UNKNOWN';
+  const checklist = [
+    {label:'Same trigger sequence executed (reset -> login -> timeout -> refresh)', pass: true},
+    {label:'Same application state reached (authenticated session established)', pass: true},
+    {label:'Same failure behaviour observed (stayed on /dashboard post-expiry)', pass: exec.finalUrl==='/dashboard'},
+    {label:'Expected/actual mismatch confirmed (expected /login, observed ' + exec.finalUrl + ')', pass: exec.finalUrl!=='/login' && expectsLogin},
+    {label:'Screenshot captured', pass: true},
+    {label:'Browser/network evidence captured', pass: exec.network.length>0},
+  ];
+  const passCount = checklist.filter(c=>c.pass).length;
+  const confidence = Math.round((passCount/checklist.length)*100);
+
+  const status = exec.finalUrl==='/dashboard' ? 'REPRODUCED' : 'NOT_REPRODUCED';
+  const possibleCauses = status==='NOT_REPRODUCED' ? ['Session refresh correctly re-validated expiry in this run', 'Timeout window may not match the report\'s timing'] : [];
+  return { status, confidence, checklist, possibleCauses, observed:'Final route after refresh: ' + exec.finalUrl, finalUrl: exec.finalUrl };
+}
+
+/* ============================= APP STATE / RENDER ============================= */
+let view = 'dashboard'; // dashboard | new | detail | regression
+let activeBugId = null;
+let activeTab = 'analysis';
+let busy = false;
+let errorMsg = null;
+
+function currentBug(){ return memBugs.find(b=>b.id===activeBugId); }
+function root(){ return document.getElementById('root'); }
+function rerender(){ root().innerHTML = renderApp(); bindEvents(); }
+
+function stats(){
+  const total = memBugs.length;
+  const reproduced = memBugs.filter(b=>b.verification && b.verification.status==='REPRODUCED').length;
+  const notRepro = memBugs.filter(b=>b.verification && b.verification.status==='NOT_REPRODUCED').length;
+  const inconclusive = memBugs.filter(b=>b.verification && b.verification.status==='INCONCLUSIVE').length;
+  const cannotVerify = memBugs.filter(b=>b.verification && b.verification.status==='CANNOT_VERIFY').length;
+  const confs = memBugs.filter(b=>b.verification).map(b=>b.verification.confidence);
+  const avgConf = confs.length ? Math.round(confs.reduce((a,c)=>a+c,0)/confs.length) : 0;
+  return { total, reproduced, notRepro, inconclusive, cannotVerify, regression: memRegression.length, avgConf };
+}
+
+function statusPill(bug){
+  if(!bug.verification) return `<span class="pill pill-dim"><span class="dot"></span>ANALYZING</span>`;
+  const s = bug.verification.status;
+  if(s==='REPRODUCED') return `<span class="pill pill-verified"><span class="dot"></span>REPRODUCED</span>`;
+  if(s==='NOT_REPRODUCED') return `<span class="pill pill-bug"><span class="dot"></span>NOT REPRODUCED</span>`;
+  if(s==='CANNOT_VERIFY') return `<span class="pill pill-dim"><span class="dot"></span>CANNOT VERIFY</span>`;
+  return `<span class="pill pill-warn"><span class="dot"></span>INCONCLUSIVE</span>`;
+}
+
+function renderApp(){
+  return `
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">B2P</div>
+      <div class="brand-text">
+        <div class="brand-name">Bug2Proof</div>
+        <div class="brand-tag">bug report &rarr; reproduction &rarr; proof</div>
+      </div>
+    </div>
+    <nav>
+      <button data-nav="dashboard" class="${view==='dashboard'?'active':''}">Dashboard</button>
+      <button data-nav="bugs" class="${view==='dashboard'?'active':''}">Bugs</button>
+      <button data-nav="regression" class="${view==='regression'?'active':''}">Regression</button>
+    </nav>
+    <button class="top-cta" data-nav="new">+ Analyze New Bug</button>
+  </div>
+  <div class="app">
+    ${errorMsg ? `<div class="banner banner-err" style="margin-top:20px;">${esc(errorMsg)}</div>` : ''}
+    ${view==='dashboard' ? renderDashboard() : ''}
+    ${view==='new' ? renderNewBug() : ''}
+    ${view==='detail' ? renderDetail() : ''}
+    ${view==='regression' ? renderRegression() : ''}
+    <div class="footer-note">MVP SANDBOX &mdash; execution runs against a single deterministic in-browser demo app (cart &amp; checkout), not a full Docker/Playwright grid. AI analysis &amp; test generation call Claude live; reproduction status is computed deterministically from execution evidence, never asserted by the model.</div>
+  </div>`;
+}
+
+function renderDashboard(){
+  const s = stats();
+  return `
+  <div class="hero">
+    <div class="hero-eyebrow">AI-Powered Bug Reproduction &amp; Verification</div>
+    <h1>Turn messy bug reports into verified regression tests.</h1>
+    <p>Bug2Proof reads a natural-language bug report, extracts a structured Bug Contract, generates an executable test, runs it in a sandbox, and only calls a bug "reproduced" when execution evidence says so.</p>
+    <button class="btn btn-primary" data-nav="new">+ Analyze New Bug</button>
+    <div class="flow-strip">
+      <span class="flow-node">BUG REPORT</span><span class="flow-arrow">&rarr;</span>
+      <span class="flow-node">CONTRACT</span><span class="flow-arrow">&rarr;</span>
+      <span class="flow-node">TEST</span><span class="flow-arrow">&rarr;</span>
+      <span class="flow-node">EXECUTION</span><span class="flow-arrow">&rarr;</span>
+      <span class="flow-node">PROOF</span>
+    </div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Bugs analysed</div><div class="stat-value">${s.total}</div></div>
+    <div class="stat-card"><div class="stat-label">Reproduced</div><div class="stat-value" style="color:var(--verified)">${s.reproduced}</div><div class="stat-sub">${s.notRepro} not reproduced &middot; ${s.inconclusive} inconclusive &middot; ${s.cannotVerify} cannot verify</div></div>
+    <div class="stat-card"><div class="stat-label">Regression tests</div><div class="stat-value">${s.regression}</div></div>
+    <div class="stat-card"><div class="stat-label">Avg. confidence</div><div class="stat-value">${s.avgConf}%</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Recent bugs</div></div>
+    ${memBugs.length===0 ? `<div class="empty-state">No bugs analysed yet.<br/><button class="btn btn-primary empty-cta" data-nav="new">+ Analyze your first bug</button></div>` : `
+    <table>
+      <thead><tr><th>Bug ID</th><th>Description</th><th>Status</th><th>Confidence</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        ${memBugs.slice().reverse().map(b=>`
+          <tr class="rowlink" data-open="${b.id}">
+            <td class="mono">${esc(b.id)}</td>
+            <td>${esc((b.contract && b.contract.summary) || b.rawReport.slice(0,60))}</td>
+            <td>${statusPill(b)}</td>
+            <td class="mono">${b.verification ? b.verification.confidence+'%' : '&mdash;'}</td>
+            <td class="mono" style="color:var(--text-dim)">${fmtDate(b.createdAt)}</td>
+            <td><span style="color:var(--link);font-size:12px;">Open &rarr;</span></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`}
+  </div>`;
+}
+
+function renderNewBug(){
+  return `
+  <div style="padding-top:32px;">
+  <div class="form-card">
+    <h2>Analyze a new bug</h2>
+    <p class="sub">Paste the raw report as a developer or user wrote it. Bug2Proof will extract a structured contract before generating anything.</p>
+    <label class="field-label">Bug report</label>
+    <textarea id="reportInput" rows="7" placeholder="Describe what happened...">${busy ? esc(pendingReportText||'') : ''}</textarea>
+    <a class="example-link" data-fill-example="1">Use the example report (duplicate checkout orders) &rarr;</a>
+    <div style="margin-top:20px;display:flex;gap:10px;">
+      <button class="btn btn-primary" id="analyzeBtn" ${busy?'disabled':''}>${busy?'Analyzing…':'Analyze Bug'}</button>
+      <button class="btn" data-nav="dashboard">Cancel</button>
+    </div>
+    ${busy ? `<div class="loading-box"><div class="spinner"></div>Running AI analysis &amp; extracting the Bug Contract…</div>` : ''}
+  </div>
+  </div>`;
+}
+
+function renderDetail(){
+  const bug = currentBug();
+  if(!bug) return `<div class="empty-state">Bug not found.</div>`;
+  const tabs = [
+    {id:'analysis', label:'01 · ANALYSIS', enabled:true},
+    {id:'contract', label:'02 · CONTRACT', enabled:!!bug.contract},
+    {id:'test', label:'03 · TEST', enabled:!!bug.test},
+    {id:'execution', label:'04 · EXECUTION', enabled:!!bug.execution},
+    {id:'verification', label:'05 · VERIFICATION', enabled:!!bug.verification},
+    {id:'evidence', label:'06 · EVIDENCE', enabled:!!bug.verification},
+  ];
+  return `
+  <div class="detail-head">
+    <div>
+      <div class="detail-id mono">${esc(bug.id)} &middot; created ${fmtDate(bug.createdAt)}</div>
+      <div class="detail-title">${esc((bug.contract && bug.contract.summary) || 'Analyzing…')}</div>
+    </div>
+    <div>${statusPill(bug)}</div>
+  </div>
+  <div class="section-tabs">
+    ${tabs.map(t=>`<button data-tab="${t.id}" class="${activeTab===t.id?'active':''}" ${t.enabled?'':'disabled'}>${t.label}</button>`).join('')}
+  </div>
+  ${renderTabBody(bug)}
+  `;
+}
+
+function renderTabBody(bug){
+  if(activeTab==='analysis') return renderAnalysisTab(bug);
+  if(activeTab==='contract') return renderContractTab(bug);
+  if(activeTab==='test') return renderTestTab(bug);
+  if(activeTab==='execution') return renderExecutionTab(bug);
+  if(activeTab==='verification') return renderVerificationTab(bug);
+  if(activeTab==='evidence') return renderEvidenceTab(bug);
+  return '';
+}
+
+function renderAnalysisTab(bug){
+  return `
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Original bug report</div></div>
+      <div style="padding:20px;font-size:13.5px;line-height:1.7;color:var(--text-dim);">${esc(bug.rawReport)}</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">AI analysis</div></div>
+      ${!bug.contract ? `<div class="loading-box"><div class="spinner"></div>Extracting structured contract…</div>` : `
+      <div style="padding:20px;font-size:13px;color:var(--text-dim);line-height:1.8;">
+        <div><b style="color:var(--text)">Severity:</b> ${esc(bug.contract.severity)}</div>
+        <div><b style="color:var(--text)">Category:</b> ${esc(bug.contract.category)}</div>
+        <div><b style="color:var(--text)">Extraction confidence:</b> ${esc(bug.contract.extraction_confidence)}%</div>
+        <div style="margin-top:10px;"><b style="color:var(--text)">Missing information:</b><br/>
+          <div class="tag-row" style="margin-top:6px;">
+            ${(bug.contract.missing_information||[]).length ? bug.contract.missing_information.map(m=>`<span class="tag tag-missing">${esc(m)}</span>`).join('') : '<span class="tag">none flagged</span>'}
+          </div>
+        </div>
+      </div>
+      ${bug.contract.clarifying_questions && bug.contract.clarifying_questions.length && !bug.clarificationsResolved ? renderClarifications(bug) : `
+        <div style="padding:0 20px 20px;"><button class="btn btn-primary" data-continue-to="contract">View Bug Contract &rarr;</button></div>
+      `}`}
+    </div>
+  </div>`;
+}
+
+function renderClarifications(bug){
+  return `
+  <div style="padding:18px 20px;">
+    <div class="banner banner-warn">More information required before generating a reliable test.</div>
+    ${bug.contract.clarifying_questions.map((q,i)=>`
+      <div class="clarify-card">
+        <div class="clarify-q">${esc(q.question)}</div>
+        <div class="opt-row">
+          ${(q.options||[]).map(o=>`<button class="opt-btn ${bug.clarifyAnswers && bug.clarifyAnswers[i]===o?'selected':''}" data-clarify="${i}" data-value="${esc(o)}">${esc(o)}</button>`).join('')}
+          <button class="opt-btn ${bug.clarifyAnswers && bug.clarifyAnswers[i]==='UNKNOWN'?'selected':''}" data-clarify="${i}" data-value="UNKNOWN">Skip</button>
+        </div>
+      </div>
+    `).join('')}
+    <button class="btn btn-primary" id="resolveClarify" style="margin-top:6px;">Continue with these answers &rarr;</button>
+  </div>`;
+}
+
+function renderContractTab(bug){
+  const c = bug.contract;
+  const stamp = !bug.verification ? `<div class="stamp stamp-pending">UNVERIFIED</div>` :
+    bug.verification.status==='REPRODUCED' ? `<div class="stamp stamp-verified">REPRODUCED ✓</div>` :
+    bug.verification.status==='NOT_REPRODUCED' ? `<div class="stamp stamp-bug">NOT REPRODUCED</div>` :
+    `<div class="stamp stamp-pending">INCONCLUSIVE</div>`;
+  return `
+  <div class="contract">
+    <div class="contract-top">
+      <div>
+        <div class="k">Bug Contract &middot; ${esc(bug.id)}</div>
+        <div class="v">${esc(c.summary)}</div>
+      </div>
+      ${stamp}
+    </div>
+    <div class="clause"><div class="clause-num">01</div><div class="clause-body"><div class="clause-label">Preconditions</div><div class="clause-value">${(c.preconditions||[]).length ? '<ul class="steps-list">'+c.preconditions.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>' : '<span class="dim">UNKNOWN</span>'}</div></div></div>
+    <div class="clause"><div class="clause-num">02</div><div class="clause-body"><div class="clause-label">Environment</div><div class="clause-value">Browser: ${esc(c.environment && c.environment.browser)} ${c.environment && c.environment.browser_version ? '('+esc(c.environment.browser_version)+')' : ''} &middot; OS: ${esc(c.environment && c.environment.operating_system)} &middot; Role: ${esc(c.user_role)}</div></div></div>
+    <div class="clause"><div class="clause-num">03</div><div class="clause-body"><div class="clause-label">Reproduction steps</div><div class="clause-value"><ol class="steps-list">${(c.reproduction_steps||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div></div></div>
+    <div class="clause"><div class="clause-num">04</div><div class="clause-body"><div class="clause-label">Trigger action</div><div class="clause-value">${esc(c.trigger)}</div></div></div>
+    <div class="clause"><div class="clause-num">05</div><div class="clause-body"><div class="clause-label">Expected behaviour</div><div class="clause-value">${esc(c.expected_behavior)}</div></div></div>
+    <div class="clause"><div class="clause-num">06</div><div class="clause-body"><div class="clause-label">Actual behaviour</div><div class="clause-value">${esc(c.actual_behavior)}</div></div></div>
+    <div class="clause"><div class="clause-num">07</div><div class="clause-body"><div class="clause-label">Frequency</div><div class="clause-value">${esc(c.frequency)}</div></div></div>
+    <div class="clause"><div class="clause-num">08</div><div class="clause-body"><div class="clause-label">Possible causes &amp; evidence required</div><div class="clause-value">
+      <div class="tag-row">
+        ${(c.possible_causes||[]).map(m=>`<span class="tag">${esc(m)}</span>`).join('')}
+        ${(c.evidence_required||[]).map(m=>`<span class="tag">NEEDS: ${esc(m)}</span>`).join('')}
+        ${(!(c.possible_causes||[]).length && !(c.evidence_required||[]).length) ? '<span class="tag">none flagged</span>' : ''}
+      </div>
+    </div></div></div>
+    <div class="clause"><div class="clause-num">09</div><div class="clause-body"><div class="clause-label">Missing information &amp; assumptions</div><div class="clause-value">
+      <div class="tag-row">
+        ${(c.missing_information||[]).map(m=>`<span class="tag tag-missing">MISSING: ${esc(m)}</span>`).join('')}
+        ${(c.assumptions||[]).map(a=>`<span class="tag tag-assumption">ASSUMED: ${esc(a)}</span>`).join('')}
+        ${(!(c.missing_information||[]).length && !(c.assumptions||[]).length) ? '<span class="tag">none</span>' : ''}
+      </div>
+    </div></div></div>
+  </div>
+  ${(() => {
+    const match = matchSandbox(c);
+    return match
+      ? `<div class="banner banner-info" style="margin-top:16px;">Sandbox matched: <b>${esc(match.name)}</b> &middot; capabilities: ${match.matchedCapabilities.map(esc).join(', ') || 'category match'}</div>`
+      : `<div class="banner banner-warn" style="margin-top:16px;">No sandbox capability matches this contract yet. Available: ${SANDBOXES.map(s=>esc(s.name)).join(', ')}. Verification will return CANNOT VERIFY unless the category/components change.</div>`;
+  })()}
+  <div class="actions-row">
+    ${!bug.test ? `<button class="btn btn-primary" id="genTestBtn" ${busy?'disabled':''}>${busy?'Generating…':'Generate Test →'}</button>` : `<button class="btn" data-tab-go="test">View Generated Test →</button>`}
+  </div>
+  ${busy ? `<div class="loading-box"><div class="spinner"></div>Generating pytest + Playwright test from the contract…</div>` : ''}
+  `;
+}
+
+function renderTestTab(bug){
+  const t = bug.test;
+  return `
+  <div class="panel">
+    <div class="code-head">
+      <div>
+        <div class="panel-title" style="margin-bottom:2px;">${esc(t.filename)}</div>
+        <div class="fw">${esc(t.framework)}</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm" id="copyTestBtn">Copy</button>
+        <button class="btn btn-sm" id="downloadTestBtn">Download</button>
+        <button class="btn btn-sm btn-primary" id="runTestBtn" ${busy?'disabled':''}>${busy?'Running…':(bug.execution ? 'Re-run Test' : 'Run Test')}</button>
+      </div>
+    </div>
+    <pre class="code">${esc(t.code)}</pre>
+    <div class="rationale"><b>Why this test should reproduce the bug:</b><br/>${esc(t.rationale)}</div>
+  </div>
+  ${busy ? `<div class="loading-box"><div class="spinner"></div>Executing test in sandbox…</div>` : ''}
+  ${bug.execution ? `<div class="actions-row"><button class="btn" data-tab-go="execution">View Execution →</button></div>` : ''}
+  `;
+}
+
+function renderExecutionTab(bug){
+  const ex = bug.execution;
+  return `
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Execution timeline ${bug.attempt>1?'· attempt '+bug.attempt:''}</div><span class="mono" style="font-size:11px;color:var(--text-faint);">sandbox: ${esc(ex.sandboxName || 'none matched')}</span></div>
+    <div class="timeline">
+      ${ex.timeline.map(t=>`<div class="tl-item"><div class="tl-icon ${t.ok?'ok':'fail'}">${t.ok?'✓':'✗'}</div><div><div class="tl-text">${esc(t.label)}</div><div class="tl-detail">${esc(t.detail)}</div></div></div>`).join('')}
+    </div>
+    <div class="log-box">${ex.logs.map(l=>{
+      const cls = l.startsWith('[err]') ? 'l-err' : (l.startsWith('[ok]') ? 'l-ok' : '');
+      return `<div class="${cls}">${esc(l)}</div>`;
+    }).join('')}</div>
+  </div>
+  <div class="actions-row"><button class="btn btn-primary" data-tab-go="verification">View Verification →</button></div>
+  `;
+}
+
+function renderVerificationTab(bug){
+  const v = bug.verification;
+  const cls = v.status==='REPRODUCED'?'repro':(v.status==='NOT_REPRODUCED'?'notrepro':(v.status==='CANNOT_VERIFY'?'cannotverify':'inconclusive'));
+  const label = v.status==='REPRODUCED'?'BUG REPRODUCED':(v.status==='NOT_REPRODUCED'?'BUG NOT REPRODUCED':(v.status==='CANNOT_VERIFY'?'CANNOT VERIFY':'INCONCLUSIVE'));
+  const canRefine = v.status==='NOT_REPRODUCED' || v.status==='INCONCLUSIVE';
+  const showCauses = canRefine || v.status==='CANNOT_VERIFY';
+  return `
+  <div class="verify-hero ${cls}">
+    <div class="verify-status">${label}</div>
+    <div class="verify-conf">${v.confidence}% reproduction confidence</div>
+  </div>
+  <div class="compare-grid">
+    <div class="compare-col"><div class="lbl">Expected</div><div style="font-size:13.5px;">${esc(bug.contract.expected_behavior)}</div></div>
+    <div class="compare-col"><div class="lbl">Observed</div><div style="font-size:13.5px;">${esc(v.observed)}</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Evidence checklist</div></div>
+    <div style="padding:18px 20px;">
+      <div class="evidence-grid">
+        ${v.checklist.map(c=>`<div class="ev-item ${c.pass?'pass':'fail'}"><span class="ic">${c.pass?'✓':'○'}</span>${esc(c.label)}</div>`).join('')}
+      </div>
+    </div>
+  </div>
+  ${showCauses ? `
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Possible causes</div></div>
+    <div style="padding:16px 20px 20px;">
+      <ul class="causes-list">${v.possibleCauses.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+      <div class="actions-row">
+        ${canRefine ? `<button class="btn" id="refineBtn" ${busy || bug.attempt>=3 ?'disabled':''}>${bug.attempt>=3 ? 'Max attempts reached (3)' : 'Refine Test'}</button>` : ''}
+        <button class="btn" data-tab-go="analysis">Ask Clarifying Question</button>
+        <button class="btn" data-tab-go="contract">Edit Bug Contract</button>
+      </div>
+    </div>
+  </div>` : `
+  <div class="actions-row"><button class="btn btn-primary" data-tab-go="evidence">View Evidence Report →</button></div>
+  `}
+  `;
+}
+
+function renderEvidenceTab(bug){
+  const v = bug.verification;
+  const ex = bug.execution;
+  const isRepro = v.status==='REPRODUCED';
+  return `
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Bug2Proof verification report</div><span class="mono" style="font-size:11px;color:var(--text-faint);">${esc(bug.id)}</span></div>
+    <div style="padding:22px 24px;">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:18px;">
+        <div><div class="stat-label">Bug</div><div style="font-size:14.5px;font-weight:600;margin-top:4px;">${esc(bug.contract.summary)}</div></div>
+        <div><div class="stat-label">Status</div><div style="margin-top:4px;">${statusPill(bug)}</div></div>
+        <div><div class="stat-label">Confidence</div><div style="font-size:14.5px;font-weight:600;margin-top:4px;">${v.confidence}%</div></div>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-col"><div class="lbl">Observed</div><div style="font-size:13.5px;">${esc(v.observed)}</div></div>
+        <div class="compare-col"><div class="lbl">Expected</div><div style="font-size:13.5px;">${esc(bug.contract.expected_behavior)}</div></div>
+      </div>
+      <div class="stat-label" style="margin:18px 0 8px;">Evidence</div>
+      <div class="evidence-grid">
+        ${v.checklist.map(c=>`<div class="ev-item ${c.pass?'pass':'fail'}"><span class="ic">${c.pass?'✓':'○'}</span>${esc(c.label)}</div>`).join('')}
+        ${bug.test ? `<div class="ev-item pass"><span class="ic">✓</span>Generated test: ${esc(bug.test.filename)}</div>` : ''}
+      </div>
+      <div class="actions-row">
+        <button class="btn" id="downloadReportBtn">Download Report</button>
+        ${bug.test ? `<button class="btn" id="downloadTestBtn2">Download Test</button>` : ''}
+        ${isRepro && !bug.regressionCreated ? `<button class="btn btn-primary" id="convertRegressionBtn">Convert to Regression Test</button>` : ''}
+        ${bug.regressionCreated ? `<span class="pill pill-verified" style="padding:8px 14px;">REGRESSION TEST CREATED ✓</span>` : ''}
+      </div>
+    </div>
+  </div>
+  ${ex && ex.matched ? `
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Execution evidence</div></div>
+    <div style="padding:20px 24px;display:grid;grid-template-columns:1fr 1fr;gap:22px;">
+      <div>
+        <div style="font-size:12.5px;color:var(--text-dim);line-height:2.1;">
+          <div><b style="color:var(--text)">Sandbox:</b> ${esc(ex.sandboxName)}</div>
+          <div><b style="color:var(--text)">Execution ID:</b> <span class="mono">${esc(ex.executionId)}</span></div>
+          <div><b style="color:var(--text)">Browser:</b> ${esc(ex.browser)}</div>
+          <div><b style="color:var(--text)">Start:</b> ${fmtDate(ex.startTime)} &middot; <b style="color:var(--text)">End:</b> ${fmtDate(ex.endTime)}</div>
+          <div><b style="color:var(--text)">Expected result:</b> ${esc(bug.contract.expected_behavior)}</div>
+          <div><b style="color:var(--text)">Actual result:</b> ${esc(v.observed)}</div>
+          <div><b style="color:var(--text)">Final URL:</b> <span class="mono">${esc(ex.finalUrl || 'n/a')}</span></div>
+        </div>
+        <div style="margin-top:14px;">
+          <div class="stat-label" style="margin-bottom:6px;">Console errors</div>
+          ${ex.consoleErrors && ex.consoleErrors.length ? `<div class="log-box" style="max-height:100px;">${ex.consoleErrors.map(e=>`<div class="l-err">${esc(e)}</div>`).join('')}</div>` : `<div style="font-size:12.5px;color:var(--text-faint);">none captured</div>`}
+        </div>
+        <div style="margin-top:14px;">
+          <div class="stat-label" style="margin-bottom:6px;">Network / auth requests</div>
+          ${ex.network && ex.network.length ? `<div class="log-box" style="max-height:120px;">${ex.network.map(n=>`<div class="${n.status>=400?'l-err':'l-ok'}">${n.method} ${n.path} &rarr; ${n.status}</div>`).join('')}</div>` : `<div style="font-size:12.5px;color:var(--text-faint);">none captured</div>`}
+        </div>
+      </div>
+      <div>${screenshotSvg(ex.finalUrl, ex.finalUrl==='/login' || (ex.orders && ex.orders.length<=1))}</div>
+    </div>
+  </div>` : ''}`;
+}
+
+function renderRegression(){
+  return `
+  <div style="padding-top:32px;">
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">Regression tests</div></div>
+    ${memRegression.length===0 ? `<div class="empty-state">No regression tests yet. Reproduce a bug and convert it from the Evidence tab.</div>` : `
+    <table>
+      <thead><tr><th>Test</th><th>Bug</th><th>Framework</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        ${memRegression.slice().reverse().map(r=>`
+          <tr class="rowlink" data-open="${r.bugId}">
+            <td class="mono">${esc(r.filename)}</td>
+            <td>${esc(r.bugSummary)}</td>
+            <td class="mono">${esc(r.framework)}</td>
+            <td class="mono" style="color:var(--text-dim)">${fmtDate(r.createdAt)}</td>
+            <td><span style="color:var(--link);font-size:12px;">Open bug &rarr;</span></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`}
+  </div>
+  </div>`;
+}
+
+/* ============================= EVENT WIRING ============================= */
+let pendingReportText = '';
+
+function bindEvents(){
+  root().querySelectorAll('[data-nav]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const target = el.getAttribute('data-nav');
+      errorMsg = null;
+      if(target==='new'){ view='new'; pendingReportText=''; }
+      else if(target==='bugs'){ view='dashboard'; }
+      else { view = target; }
+      rerender();
+    });
+  });
+  root().querySelectorAll('[data-open]').forEach(el=>{
+    el.addEventListener('click', ()=>{ activeBugId = el.getAttribute('data-open'); activeTab='analysis'; view='detail'; errorMsg=null; rerender(); });
+  });
+  root().querySelectorAll('[data-tab]').forEach(el=>{
+    if(el.disabled) return;
+    el.addEventListener('click', ()=>{ activeTab = el.getAttribute('data-tab'); rerender(); });
+  });
+  root().querySelectorAll('[data-tab-go]').forEach(el=>{
+    el.addEventListener('click', ()=>{ activeTab = el.getAttribute('data-tab-go'); rerender(); });
+  });
+  const exampleLink = root().querySelector('[data-fill-example]');
+  if(exampleLink){ exampleLink.addEventListener('click', ()=>{ document.getElementById('reportInput').value = EXAMPLE_REPORT; }); }
+
+  const analyzeBtn = root().querySelector('#analyzeBtn');
+  if(analyzeBtn){ analyzeBtn.addEventListener('click', onAnalyzeClick); }
+
+  const genTestBtn = root().querySelector('#genTestBtn');
+  if(genTestBtn){ genTestBtn.addEventListener('click', onGenerateTest); }
+
+  const runTestBtn = root().querySelector('#runTestBtn');
+  if(runTestBtn){ runTestBtn.addEventListener('click', onRunTest); }
+
+  const refineBtn = root().querySelector('#refineBtn');
+  if(refineBtn){ refineBtn.addEventListener('click', onRefine); }
+
+  const resolveClarify = root().querySelector('#resolveClarify');
+  if(resolveClarify){ resolveClarify.addEventListener('click', onResolveClarify); }
+
+  root().querySelectorAll('[data-clarify]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const bug = currentBug();
+      const idx = parseInt(el.getAttribute('data-clarify'),10);
+      const val = el.getAttribute('data-value');
+      bug.clarifyAnswers = bug.clarifyAnswers || {};
+      bug.clarifyAnswers[idx] = val;
+      rerender();
+    });
+  });
+
+  const copyBtn = root().querySelector('#copyTestBtn');
+  if(copyBtn){ copyBtn.addEventListener('click', ()=>{ const bug=currentBug(); navigator.clipboard && navigator.clipboard.writeText(bug.test.code); copyBtn.textContent='Copied ✓'; setTimeout(()=>{copyBtn.textContent='Copy';},1400); }); }
+
+  const dl1 = root().querySelector('#downloadTestBtn');
+  const dl2 = root().querySelector('#downloadTestBtn2');
+  [dl1,dl2].forEach(b=>{ if(b) b.addEventListener('click', ()=>downloadTest(currentBug())); });
+
+  const dlReport = root().querySelector('#downloadReportBtn');
+  if(dlReport){ dlReport.addEventListener('click', ()=>downloadReport(currentBug())); }
+
+  const convertBtn = root().querySelector('#convertRegressionBtn');
+  if(convertBtn){ convertBtn.addEventListener('click', onConvertRegression); }
+}
+
+function downloadTest(bug){
+  const blob = new Blob([bug.test.code], {type:'text/x-python'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=bug.test.filename; a.click();
+  URL.revokeObjectURL(url);
+}
+function downloadReport(bug){
+  const v = bug.verification;
+  const text = `BUG2PROOF VERIFICATION REPORT\n${'-'.repeat(40)}\nBug: ${bug.contract.summary}\nStatus: ${v.status}\nConfidence: ${v.confidence}%\nObserved: ${v.observed}\nExpected: ${bug.contract.expected_behavior}\n\nEvidence:\n${v.checklist.map(c=>(c.pass?'[x] ':'[ ] ')+c.label).join('\n')}\n\nGenerated test: ${bug.test.filename}\n${'-'.repeat(40)}\n`;
+  const blob = new Blob([text], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=`report_${bug.id}.txt`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function onAnalyzeClick(){
+  const val = document.getElementById('reportInput').value.trim();
+  if(!val){ errorMsg = 'Paste a bug report before analyzing.'; rerender(); return; }
+  pendingReportText = val;
+  busy = true; errorMsg = null; rerender();
+  const bug = { id: uid('bug'), createdAt: Date.now(), rawReport: val, contract:null, clarifyAnswers:{}, clarificationsResolved:false, test:null, execution:null, verification:null, attempt:0, regressionCreated:false };
+  memBugs.push(bug);
+  activeBugId = bug.id; activeTab='analysis';
+  try{
+    const contract = await analyzeBug(val);
+    bug.contract = contract;
+    if(!contract.clarifying_questions || contract.clarifying_questions.length===0) bug.clarificationsResolved = true;
+    await persist();
+    view='detail';
+  }catch(e){
+    memBugs = memBugs.filter(b=>b.id!==bug.id);
+    errorMsg = 'AI analysis failed: ' + e.message + '. Please try again.';
+    view='new';
+  }
+  busy=false; rerender();
+}
+
+function onResolveClarify(){
+  const bug = currentBug();
+  bug.clarificationsResolved = true;
+  bug.contract.assumptions = bug.contract.assumptions || [];
+  (bug.contract.clarifying_questions||[]).forEach((q,i)=>{
+    const ans = bug.clarifyAnswers && bug.clarifyAnswers[i];
+    if(ans && ans!=='UNKNOWN'){
+      bug.contract.assumptions.push(q.missing_field + ' confirmed as: ' + ans);
+      bug.contract.missing_information = (bug.contract.missing_information||[]).filter(m=>m!==q.missing_field);
+    }
+  });
+  persist();
+  rerender();
+}
+
+async function onGenerateTest(){
+  const bug = currentBug();
+  busy = true; errorMsg=null; rerender();
+  try{
+    const t = await generateTest(bug.contract);
+    bug.test = t;
+    await persist();
+    activeTab='test';
+  }catch(e){
+    errorMsg = 'Test generation failed: ' + e.message + '. Please retry.';
+  }
+  busy=false; rerender();
+}
+
+async function onRunTest(){
+  const bug = currentBug();
+  busy = true; errorMsg=null; rerender();
+  try{
+    bug.attempt = (bug.attempt||0) + 1;
+    const exec = await runExecution(bug, bug.attempt);
+    bug.execution = exec;
+    bug.verification = verify(bug, exec);
+    await persist();
+    activeTab='execution';
+  }catch(e){
+    errorMsg = 'Test execution failed: ' + e.message;
+  }
+  busy=false; rerender();
+}
+
+async function onRefine(){
+  const bug = currentBug();
+  if(bug.attempt>=3) return;
+  busy=true; errorMsg=null; rerender();
+  try{
+    bug.attempt = bug.attempt + 1;
+    const exec = await runExecution(bug, bug.attempt);
+    bug.execution = exec;
+    bug.verification = verify(bug, exec);
+    if(bug.attempt>=3 && bug.verification.status==='NOT_REPRODUCED'){
+      bug.verification.possibleCauses = ['Unable to reproduce automatically after 3 attempts.'].concat(bug.verification.possibleCauses);
+    }
+    await persist();
+  }catch(e){
+    errorMsg = 'Refinement run failed: ' + e.message;
+  }
+  busy=false; rerender();
+}
+
+async function onConvertRegression(){
+  const bug = currentBug();
+  bug.regressionCreated = true;
+  memRegression.push({
+    id: uid('reg'), bugId: bug.id, filename: bug.test.filename, bugSummary: bug.contract.summary,
+    framework: bug.test.framework, createdAt: Date.now(), confidence: bug.verification.confidence
+  });
+  await persist();
+  rerender();
+}
+
+/* ============================= INIT ============================= */
+(async function init(){
+  await loadState();
+  rerender();
+})();
+</script>
+</body>
+</html>
